@@ -5,8 +5,16 @@ import type {
   PersistedConfig,
   ProjectAction,
   ProviderSnapshot,
-  QuotaWindow
+  QuotaWindow,
+  WidgetBounds
 } from "./types";
+
+export const DEFAULT_WIDGET_BOUNDS: WidgetBounds = {
+  x: null,
+  y: null,
+  width: 300,
+  height: 260
+};
 
 export const DEFAULT_SETTINGS: AppSettings = {
   locale: "en",
@@ -15,7 +23,15 @@ export const DEFAULT_SETTINGS: AppSettings = {
   keepInTray: true,
   launchAtLogin: false,
   preventSleepWhileRunning: true,
-  notifyOnReset: true
+  notifyOnReset: true,
+  widgetEnabled: true,
+  widgetOnly: true,
+  widgetAlwaysOnTop: true,
+  widgetCompact: false,
+  widgetOpacity: 0.96,
+  widgetProviders: ["codex", "claude", "antigravity"],
+  widgetProjectId: null,
+  widgetBounds: { ...DEFAULT_WIDGET_BOUNDS }
 };
 
 export const DEFAULT_AUTOMATION: AutomationRule = {
@@ -48,13 +64,32 @@ export function defaultActions(agent: AgentId): ProjectAction[] {
       confirmBeforeRun: false
     },
     {
+      id: "goal",
+      label: { en: "Goal", "zh-TW": "目標" },
+      prompt: defaultGoalPrompt(agent),
+      mode: "prompt",
+      confirmBeforeRun: false
+    },
+    {
       id: "loop",
       label: { en: "Loop", "zh-TW": "循環" },
-      prompt: agent === "codex" ? "Continue autonomously until the project is complete or genuinely blocked." : "/loop",
+      prompt: defaultLoopPrompt(agent),
       mode: "prompt",
       confirmBeforeRun: true
     }
   ];
+}
+
+/** Claude Code ships a /loop slash command. The other agents get an explicit instruction instead. */
+export function defaultLoopPrompt(agent: AgentId): string {
+  if (agent === "claude") return "/loop";
+  return "Continue autonomously until the project is complete or genuinely blocked. After each step, verify the result and start the next one without waiting for confirmation.";
+}
+
+export function defaultGoalPrompt(agent: AgentId): string {
+  const shared =
+    "Restate the goal of this project in one sentence. List what is already done and what still remains, then complete the next remaining item and verify it.";
+  return agent === "antigravity" ? `${shared} Keep the summary short.` : shared;
 }
 
 export function emptyProvider(provider: AgentId, now = new Date()): ProviderSnapshot {

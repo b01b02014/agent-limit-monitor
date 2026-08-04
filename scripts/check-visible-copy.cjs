@@ -1,7 +1,11 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const roots = [path.join(process.cwd(), "src", "renderer"), path.join(process.cwd(), "index.html")];
+const roots = [
+  path.join(process.cwd(), "src", "renderer"),
+  path.join(process.cwd(), "index.html"),
+  path.join(process.cwd(), "widget.html")
+];
 const forbidden = /[\u2013\u2014]/;
 const failures = [];
 

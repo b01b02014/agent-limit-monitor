@@ -25,7 +25,7 @@ export class ActionRunner {
     const executable = await resolveCommand(commandName(project.agent), project.agent);
     if (!executable) throw coded("AGENT_CLI_NOT_FOUND", `${project.agent} CLI was not found.`);
 
-    const prompt = action.mode === "repeat-last" ? project.lastPrompt || action.prompt : action.prompt;
+    const prompt = resolvePrompt(project, action);
     const runId = randomUUID();
     const record: RunRecord = {
       id: runId,
@@ -103,7 +103,12 @@ function commandName(agent: AgentId): string {
   return agent;
 }
 
-function buildLaunch(project: ProjectConfig, prompt: string): { args: string[]; stdinPrompt: boolean } {
+/** Resolves the prompt an action actually sends, honouring the repeat-last mode. */
+export function resolvePrompt(project: ProjectConfig, action: ProjectAction): string {
+  return action.mode === "repeat-last" ? project.lastPrompt || action.prompt : action.prompt;
+}
+
+export function buildLaunch(project: ProjectConfig, prompt: string): { args: string[]; stdinPrompt: boolean } {
   if (project.agent === "codex") {
     const target = project.resumeTarget.trim();
     return {

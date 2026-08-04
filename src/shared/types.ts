@@ -100,6 +100,13 @@ export interface RunRecord {
   pid: number | null;
 }
 
+export interface WidgetBounds {
+  x: number | null;
+  y: number | null;
+  width: number;
+  height: number;
+}
+
 export interface AppSettings {
   locale: Locale;
   theme: ThemeMode;
@@ -108,6 +115,14 @@ export interface AppSettings {
   launchAtLogin: boolean;
   preventSleepWhileRunning: boolean;
   notifyOnReset: boolean;
+  widgetEnabled: boolean;
+  widgetOnly: boolean;
+  widgetAlwaysOnTop: boolean;
+  widgetCompact: boolean;
+  widgetOpacity: number;
+  widgetProviders: AgentId[];
+  widgetProjectId: string | null;
+  widgetBounds: WidgetBounds;
 }
 
 export interface PersistedConfig {
@@ -130,6 +145,17 @@ export interface ClaudeBridgeState {
   cachePath: string;
   canInstall: boolean;
   issue: string | null;
+}
+
+/** A single provider window flattened for the desktop widget, with countdown state. */
+export interface WidgetQuota {
+  id: string;
+  provider: AgentId;
+  providerName: string;
+  label: LocalizedText;
+  remainingPercent: number | null;
+  resetsAt: string | null;
+  status: ProviderStatus;
 }
 
 export interface AppViewState {
@@ -156,6 +182,9 @@ export interface AgentLimitApi {
   uninstallClaudeBridge(): Promise<AppViewState>;
   selectDirectory(defaultPath?: string): Promise<string | null>;
   showUserData(): Promise<void>;
+  setWidgetVisible(visible: boolean): Promise<void>;
+  openMainWindow(): Promise<void>;
+  quitApp(): Promise<void>;
   subscribe(listener: (state: AppViewState) => void): () => void;
 }
 

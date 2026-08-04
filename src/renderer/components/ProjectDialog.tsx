@@ -108,17 +108,16 @@ export function ProjectDialog({
                   selectedOptions={[draft.agent]}
                   onOptionSelect={(_event, data) => {
                     const agent = data.optionValue as AgentId;
+                    const presets = defaultActions(agent);
                     setDraft((current) => ({
                       ...current,
                       agent,
-                      actions: current.actions.map((action) =>
-                        action.id === "loop"
-                          ? {
-                              ...action,
-                              prompt: defaultActions(agent).find((item) => item.id === "loop")?.prompt ?? action.prompt
-                            }
-                          : action
-                      ),
+                      // Only the agent-specific presets follow the agent; edited custom actions are left alone.
+                      actions: current.actions.map((action) => {
+                        if (action.id !== "loop" && action.id !== "goal") return action;
+                        const preset = presets.find((item) => item.id === action.id);
+                        return preset ? { ...action, prompt: preset.prompt } : action;
+                      }),
                       automation: {
                         ...current.automation,
                         quotaWindowId: null,

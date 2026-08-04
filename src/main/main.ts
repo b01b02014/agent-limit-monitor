@@ -17,14 +17,16 @@ import type { AppSettings, ProjectConfig } from "../shared/types";
 import { ClaudeBridgeManager } from "./claude-bridge";
 import { AppController } from "./controller";
 import { AppStore } from "./store";
+import { WidgetWindow } from "./widget-window";
 
 let mainWindow: BrowserWindow | null = null;
+let widget: WidgetWindow | null = null;
 let tray: Tray | null = null;
 let controller: AppController | null = null;
 let isQuitting = false;
 let blockerId: number | null = null;
 let currentSettings: AppSettings = { ...DEFAULT_SETTINGS };
-let trayLocale: AppSettings["locale"] | null = null;
+let traySignature: string | null = null;
 
 const singleInstance = app.requestSingleInstanceLock();
 if (!singleInstance) app.quit();
@@ -33,32 +35,59 @@ if (process.env.AGENT_LIMIT_MONITOR_E2E_USER_DATA) {
   app.setPath("userData", process.env.AGENT_LIMIT_MONITOR_E2E_USER_DATA);
 }
 
-app.on("second-instance", () => showWindow());
+app.on("second-instance", () => {
+  if (currentSettings.widgetEnabled) widget?.show(currentSettings);
+  if (!currentSettings.widgetOnly || !currentSettings.widgetEnabled) showWindow();
+});
 
 void app.whenReady().then(async () => {
   app.setAppUserModelId("dev.agentlimit.monitor");
   const store = new AppStore(app.getPath("userData"));
   await store.initialize();
+  const e2e = process.env.AGENT_LIMIT_MONITOR_E2E === "1";
+  if (e2e) {
+    // Keep both surfaces on screen so the end to end run can drive either one.
+    await store.update((draft) => {
+      draft.settings.widgetEnabled = true;
+      draft.settings.widgetOnly = false;
+      draft.settings.widgetAlwaysOnTop = false;
+    });
+  }
   const bridgeSource = app.isPackaged
     ? path.join(process.resourcesPath, "bridges", "claude-statusline-bridge.cjs")
     : path.join(app.getAppPath(), "resources", "claude-statusline-bridge.cjs");
   const bridge = new ClaudeBridgeManager(store, bridgeSource);
   controller = new AppController(store, bridge, {
     appVersion: app.getVersion(),
-    e2e: process.env.AGENT_LIMIT_MONITOR_E2E === "1",
+    e2e,
     onSettingsChanged: (settings) => applySettings(settings),
     onAutomationRun: (projectName) => showAutomationNotification(projectName, store.get().settings)
   });
 
-  createWindow();
-  createTray(store.get().settings);
+  const settings = store.get().settings;
+  currentSettings = settings;
+  widget = new WidgetWindow({
+    appPath: app.getAppPath(),
+    preloadPath: path.join(__dirname, "preload.js"),
+    devServerUrl: process.env.VITE_DEV_SERVER_URL ?? null,
+    onBoundsChanged: (bounds) => {
+      void controller?.updateSettings({ widgetBounds: bounds });
+    },
+    onVisibilityChanged: () => undefined
+  });
+
+  // Registered before any window loads so an early state:get from a renderer cannot race it.
   registerIpc(store);
+  const widgetOnlyStart = settings.widgetEnabled && settings.widgetOnly;
+  createWindow({ showOnReady: !widgetOnlyStart });
+  if (settings.widgetEnabled) widget.show(settings);
+  createTray(settings);
   controller.on("state", () => void publishState(store.get().settings));
   await controller.initialize();
   applySettings(store.get().settings);
 
   app.on("activate", () => {
-    if (!mainWindow) createWindow();
+    if (!mainWindow) createWindow({ showOnReady: true });
     showWindow();
   });
 });
@@ -66,13 +95,15 @@ void app.whenReady().then(async () => {
 app.on("before-quit", () => {
   isQuitting = true;
   controller?.dispose();
+  widget?.destroy();
+  widget = null;
 });
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin" && !currentSettings.keepInTray) app.quit();
 });
 
-function createWindow(): void {
+function createWindow(options: { showOnReady: boolean }): void {
   const iconPath = path.join(app.getAppPath(), "build", "icon.png");
   mainWindow = new BrowserWindow({
     width: 1120,
@@ -92,10 +123,12 @@ function createWindow(): void {
     }
   });
   Menu.setApplicationMenu(null);
-  mainWindow.once("ready-to-show", () => mainWindow?.show());
+  mainWindow.once("ready-to-show", () => {
+    if (options.showOnReady) mainWindow?.show();
+  });
   mainWindow.on("close", (event) => {
     if (isQuitting) return;
-    if (currentSettings.keepInTray) {
+    if (currentSettings.keepInTray || currentSettings.widgetEnabled) {
       event.preventDefault();
       mainWindow?.hide();
     }
@@ -110,26 +143,35 @@ function createWindow(): void {
 }
 
 function createTray(settings: AppSettings): void {
-  if (tray && trayLocale === settings.locale) return;
-  tray?.destroy();
-  const iconPath = path.join(app.getAppPath(), "build", "icon.png");
-  const image = nativeImage.createFromPath(iconPath).resize({ width: 18, height: 18 });
-  tray = new Tray(image);
-  trayLocale = settings.locale;
+  const widgetVisible = widget?.isVisible ?? false;
+  const signature = `${settings.locale}|${settings.widgetEnabled}|${widgetVisible}`;
+  if (tray && traySignature === signature) return;
+  const zh = settings.locale === "zh-TW";
+  if (!tray) {
+    const iconPath = path.join(app.getAppPath(), "build", "icon.png");
+    const image = nativeImage.createFromPath(iconPath).resize({ width: 18, height: 18 });
+    tray = new Tray(image);
+    tray.on("double-click", () => showWindow());
+  }
+  traySignature = signature;
   tray.setToolTip("Agent Limit Monitor");
   tray.setContextMenu(
     Menu.buildFromTemplate([
       {
-        label: settings.locale === "zh-TW" ? "開啟監控器" : "Open monitor",
+        label: widgetVisible ? (zh ? "隱藏桌面懸浮窗" : "Hide desktop widget") : zh ? "顯示桌面懸浮窗" : "Show desktop widget",
+        click: () => setWidgetVisible(!widgetVisible)
+      },
+      {
+        label: zh ? "開啟完整視窗" : "Open full window",
         click: () => showWindow()
       },
       {
-        label: settings.locale === "zh-TW" ? "重新整理額度" : "Refresh limits",
+        label: zh ? "重新整理額度" : "Refresh limits",
         click: () => void controller?.refreshQuotas()
       },
       { type: "separator" },
       {
-        label: settings.locale === "zh-TW" ? "結束" : "Quit",
+        label: zh ? "結束" : "Quit",
         click: () => {
           isQuitting = true;
           app.quit();
@@ -137,7 +179,20 @@ function createTray(settings: AppSettings): void {
       }
     ])
   );
-  tray.on("double-click", () => showWindow());
+}
+
+function setWidgetVisible(visible: boolean): void {
+  if (!widget) return;
+  if (visible) {
+    if (!currentSettings.widgetEnabled) {
+      void controller?.updateSettings({ widgetEnabled: true });
+      return;
+    }
+    widget.show(currentSettings);
+  } else {
+    widget.hide();
+  }
+  createTray(currentSettings);
 }
 
 function registerIpc(store: AppStore): void {
@@ -170,19 +225,33 @@ function registerIpc(store: AppStore): void {
     return result.canceled ? null : result.filePaths[0] ?? null;
   });
   ipcMain.handle("app:show-user-data", () => shell.openPath(store.userDataPath));
+  ipcMain.handle("widget:visible", (_event, visible: boolean) => setWidgetVisible(visible));
+  ipcMain.handle("widget:height", (_event, height: number) => widget?.setContentHeight(Number(height)));
+  ipcMain.handle("window:main", () => showWindow());
+  ipcMain.handle("app:quit", () => {
+    isQuitting = true;
+    app.quit();
+  });
 }
 
 async function publishState(settings: AppSettings): Promise<void> {
   const state = await requireController().getState();
   mainWindow?.webContents.send("state:changed", state);
+  widget?.publish(state);
   createTray(settings);
   updatePowerBlocker(state.settings.preventSleepWhileRunning && requireController().activeRunCount > 0);
 }
 
 function applySettings(settings: AppSettings): void {
+  const previous = currentSettings;
   currentSettings = settings;
   if (app.isPackaged) {
     app.setLoginItemSettings({ openAtLogin: settings.launchAtLogin });
+  }
+  if (widget) {
+    if (!settings.widgetEnabled) widget.destroy();
+    else if (!previous.widgetEnabled) widget.show(settings);
+    else widget.applySettings(settings);
   }
   createTray(settings);
   updatePowerBlocker(settings.preventSleepWhileRunning && (controller?.activeRunCount ?? 0) > 0);
@@ -206,7 +275,7 @@ function showAutomationNotification(projectName: string, settings: AppSettings):
 }
 
 function showWindow(): void {
-  if (!mainWindow) createWindow();
+  if (!mainWindow) createWindow({ showOnReady: true });
   if (mainWindow?.isMinimized()) mainWindow.restore();
   mainWindow?.show();
   mainWindow?.focus();

@@ -1,8 +1,8 @@
 {
   "name": "agent-limit-monitor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "A bilingual desktop quota monitor and safe resume scheduler for Codex, Claude Code, and Antigravity.",
+  "description": "A bilingual always-on-top desktop widget that monitors Codex, Claude Code, and Antigravity quotas and safely resumes projects after a reset.",
   "main": "dist-main/main/main.js",
   "author": "b01b02014",
   "license": "MIT",

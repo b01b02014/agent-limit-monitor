@@ -14,7 +14,10 @@ export default defineConfig({
     emptyOutDir: true,
     chunkSizeWarningLimit: 800,
     rollupOptions: {
-      input: path.resolve(rootDirectory, "index.html")
+      input: {
+        main: path.resolve(rootDirectory, "index.html"),
+        widget: path.resolve(rootDirectory, "widget.html")
+      }
     }
   },
   server: {

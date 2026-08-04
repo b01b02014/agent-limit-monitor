@@ -1,12 +1,12 @@
-import { test, expect, _electron as electron } from "@playwright/test";
+import { test, expect, _electron as electron, type ElectronApplication, type Page } from "@playwright/test";
 import { mkdtemp } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-test("renders quota cards, projects, and dark theme", async () => {
+async function launch() {
   const userData = await mkdtemp(path.join(os.tmpdir(), "agent-limit-monitor-e2e-"));
   const packagedPath = process.env.AGENT_LIMIT_MONITOR_PACKAGED_PATH;
-  const app = await electron.launch({
+  return electron.launch({
     ...(packagedPath ? { executablePath: packagedPath, args: [] } : { args: ["."] }),
     cwd: process.cwd(),
     env: {
@@ -15,8 +15,23 @@ test("renders quota cards, projects, and dark theme", async () => {
       AGENT_LIMIT_MONITOR_E2E_USER_DATA: userData
     }
   });
+}
+
+/** The app opens two renderer windows, so pick the one serving the wanted document. */
+async function windowFor(app: ElectronApplication, document: "index" | "widget"): Promise<Page> {
+  const matches = (page: Page) => {
+    const url = page.url();
+    return document === "widget" ? url.includes("widget.html") : !url.includes("widget.html");
+  };
+  const existing = app.windows().find(matches);
+  if (existing) return existing;
+  return app.waitForEvent("window", { predicate: matches });
+}
+
+test("renders quota cards, projects, and dark theme", async () => {
+  const app = await launch();
   try {
-    const page = await app.firstWindow();
+    const page = await windowFor(app, "index");
     await page.waitForLoadState("domcontentloaded");
     await expect(page.getByRole("heading", { name: "Usage limits" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Codex" })).toBeVisible();
@@ -44,6 +59,45 @@ test("renders quota cards, projects, and dark theme", async () => {
     await page.getByRole("button", { name: "總覽", exact: true }).click();
     await expect(page.getByRole("heading", { name: "使用額度" })).toBeVisible();
     await page.screenshot({ path: "test-results/overview-zh-dark.png", fullPage: true });
+  } finally {
+    await app.close();
+  }
+});
+
+test("desktop widget shows availability and quick actions", async () => {
+  const app = await launch();
+  try {
+    const widget = await windowFor(app, "widget");
+    await widget.waitForLoadState("domcontentloaded");
+    const root = widget.locator(".widget");
+    await expect(root).toBeVisible();
+
+    // Every selected agent gets its own row with a 5-hour and a weekly bar.
+    await expect(widget.getByText("Codex", { exact: true })).toBeVisible();
+    await expect(widget.getByText("Claude Code", { exact: true })).toBeVisible();
+    await expect(widget.getByText("Antigravity", { exact: true })).toBeVisible();
+    await expect(widget.locator(".widget__quota")).toHaveCount(6);
+    await expect(widget.locator(".widget__quota-label", { hasText: "5-hour" })).toHaveCount(2);
+    await expect(widget.locator(".widget__quota-label", { hasText: "Weekly" })).toHaveCount(2);
+
+    // The pinned project exposes its action buttons for a manual start.
+    await expect(widget.getByRole("button", { name: "Continue", exact: true })).toBeVisible();
+    await expect(widget.getByRole("button", { name: "Goal", exact: true })).toBeVisible();
+    await expect(widget.getByRole("button", { name: "Loop", exact: true })).toBeVisible();
+    await widget.screenshot({ path: "test-results/widget-light.png" });
+
+    // Compact mode drops to one bar per agent.
+    await widget.getByRole("button", { name: "Compact view" }).click();
+    await expect(root).toHaveClass(/widget--compact/);
+    await expect(widget.locator(".widget__quota")).toHaveCount(3);
+    await widget.getByRole("button", { name: "Full view" }).click();
+    await expect(widget.locator(".widget__quota")).toHaveCount(6);
+
+    // Language follows the shared settings, so the widget localises too.
+    const page = await windowFor(app, "index");
+    await page.getByRole("button", { name: "中文" }).click();
+    await expect(widget.getByRole("button", { name: "目標", exact: true })).toBeVisible();
+    await widget.screenshot({ path: "test-results/widget-zh.png" });
   } finally {
     await app.close();
   }

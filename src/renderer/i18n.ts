@@ -128,7 +128,29 @@ const en: Record<string, string> = {
   minuteShort: "m",
   secondShort: "s",
   close: "Close",
-  providerDetails: "Provider details"
+  providerDetails: "Provider details",
+  widgetTitle: "Agent Limit",
+  widgetAvailable: "Available",
+  widgetLow: "Nearly out",
+  widgetBlocked: "Out",
+  widgetHide: "Hide widget",
+  widgetOpenApp: "Open full window",
+  widgetCollapse: "Compact view",
+  widgetExpand: "Full view",
+  widgetProject: "Widget project",
+  widgetAutoIn: "Auto start in",
+  widgetAutoReady: "Auto start is waiting for the next reset",
+  widgetAutoOff: "Automatic start is off",
+  widgetArmed: "ARMED",
+  desktopWidget: "Desktop widget",
+  desktopWidgetHint: "A small always-on-top panel that stays on the desktop and shows agent availability.",
+  widgetEnabled: "Show the desktop widget",
+  widgetOnly: "Start with the widget only and keep the full window closed",
+  widgetAlwaysOnTop: "Keep the widget above other windows",
+  widgetCompactSetting: "Use the compact widget layout",
+  widgetOpacity: "Widget opacity (%)",
+  widgetProviders: "Agents shown in the widget",
+  widgetShowNow: "Show widget now"
 };
 
 const zhTW: Record<string, string> = {
@@ -259,7 +281,29 @@ const zhTW: Record<string, string> = {
   minuteShort: "分",
   secondShort: "秒",
   close: "關閉",
-  providerDetails: "Provider 詳情"
+  providerDetails: "Provider 詳情",
+  widgetTitle: "Agent 額度",
+  widgetAvailable: "可用",
+  widgetLow: "快用完",
+  widgetBlocked: "已用完",
+  widgetHide: "隱藏懸浮窗",
+  widgetOpenApp: "開啟完整視窗",
+  widgetCollapse: "精簡模式",
+  widgetExpand: "完整模式",
+  widgetProject: "懸浮窗專案",
+  widgetAutoIn: "自動開始倒數",
+  widgetAutoReady: "自動開始正在等待下次重置",
+  widgetAutoOff: "未啟用自動開始",
+  widgetArmed: "待命中",
+  desktopWidget: "桌面懸浮窗",
+  desktopWidgetHint: "一個常駐桌面最上層的小面板，隨時顯示 agent 可用狀態。",
+  widgetEnabled: "顯示桌面懸浮窗",
+  widgetOnly: "啟動時只開懸浮窗，不開完整視窗",
+  widgetAlwaysOnTop: "讓懸浮窗保持在其他視窗之上",
+  widgetCompactSetting: "使用精簡版懸浮窗排版",
+  widgetOpacity: "懸浮窗透明度（%）",
+  widgetProviders: "懸浮窗顯示的 agent",
+  widgetShowNow: "立即顯示懸浮窗"
 };
 
 const messages: Record<Locale, Record<string, string>> = { en, "zh-TW": zhTW };

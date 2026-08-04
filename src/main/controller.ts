@@ -170,6 +170,7 @@ export class AppController extends EventEmitter {
     }
     await this.store.update((draft) => {
       draft.projects = draft.projects.filter((item) => item.id !== projectId);
+      if (draft.settings.widgetProjectId === projectId) draft.settings.widgetProjectId = null;
     });
     this.emitState();
     return this.getState();

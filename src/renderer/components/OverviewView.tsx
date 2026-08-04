@@ -94,7 +94,7 @@ export function OverviewView({
                     <span>{project.cwd}</span>
                   </div>
                   <div className="quick-row__actions">
-                    {project.actions.slice(0, 3).map((action, index) => (
+                    {project.actions.slice(0, 4).map((action, index) => (
                       <Button
                         key={action.id}
                         size="small"

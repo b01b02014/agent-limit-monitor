@@ -134,6 +134,7 @@ export default function App() {
             try { setState(await window.agentLimit.uninstallClaudeBridge()); toast(t("bridgeRemoved")); } catch (error) { notifyError(error); }
           }}
           onOpenData={() => void window.agentLimit.showUserData()}
+          onShowWidget={() => void window.agentLimit.setWidgetVisible(true)}
         />
       );
     }

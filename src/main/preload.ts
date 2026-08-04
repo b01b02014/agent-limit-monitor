@@ -18,6 +18,9 @@ const api: AgentLimitApi = {
   selectDirectory: (defaultPath?: string) =>
     ipcRenderer.invoke("dialog:directory", defaultPath) as Promise<string | null>,
   showUserData: () => ipcRenderer.invoke("app:show-user-data") as Promise<void>,
+  setWidgetVisible: (visible: boolean) => ipcRenderer.invoke("widget:visible", visible) as Promise<void>,
+  openMainWindow: () => ipcRenderer.invoke("window:main") as Promise<void>,
+  quitApp: () => ipcRenderer.invoke("app:quit") as Promise<void>,
   subscribe: (listener: (state: AppViewState) => void) => {
     const handler = (_event: Electron.IpcRendererEvent, state: AppViewState) => listener(state);
     ipcRenderer.on("state:changed", handler);
@@ -26,3 +29,9 @@ const api: AgentLimitApi = {
 };
 
 contextBridge.exposeInMainWorld("agentLimit", api);
+
+// Only the widget window uses this; it reports its measured content height so the
+// frameless window can shrink-wrap around whatever is currently rendered.
+contextBridge.exposeInMainWorld("agentLimitWidget", {
+  setHeight: (height: number) => ipcRenderer.invoke("widget:height", height) as Promise<void>
+});

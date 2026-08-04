@@ -766,6 +766,12 @@ textarea {
   max-width: 220px;
 }
 
+.settings-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+
 .integration-row {
   display: flex;
   align-items: center;

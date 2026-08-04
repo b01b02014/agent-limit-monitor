@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   Badge,
   Button,
+  Checkbox,
   Dropdown,
   Field,
   Input,
@@ -13,7 +14,8 @@ import {
   DataUsageSettings20Regular,
   FolderOpen20Regular,
   LockClosed20Regular,
-  PlugConnected20Regular
+  PlugConnected20Regular,
+  PictureInPicture20Regular
 } from "@fluentui/react-icons";
 import type {
   AgentId,
@@ -25,6 +27,12 @@ import type {
 } from "../../shared/types";
 import { translate } from "../i18n";
 
+const WIDGET_AGENTS: { id: AgentId; name: string }[] = [
+  { id: "codex", name: "Codex" },
+  { id: "claude", name: "Claude Code" },
+  { id: "antigravity", name: "Antigravity" }
+];
+
 interface SettingsViewProps {
   settings: AppSettings;
   cli: Record<AgentId, CliStatus>;
@@ -35,6 +43,7 @@ interface SettingsViewProps {
   onInstallBridge: () => void;
   onUninstallBridge: () => void;
   onOpenData: () => void;
+  onShowWidget: () => void;
 }
 
 export function SettingsView({
@@ -46,11 +55,14 @@ export function SettingsView({
   onChange,
   onInstallBridge,
   onUninstallBridge,
-  onOpenData
+  onOpenData,
+  onShowWidget
 }: SettingsViewProps) {
   const t = (key: string) => translate(locale, key);
   const [pollValue, setPollValue] = useState(String(settings.pollIntervalSeconds));
+  const [opacityValue, setOpacityValue] = useState(String(Math.round(settings.widgetOpacity * 100)));
   useEffect(() => setPollValue(String(settings.pollIntervalSeconds)), [settings.pollIntervalSeconds]);
+  useEffect(() => setOpacityValue(String(Math.round(settings.widgetOpacity * 100))), [settings.widgetOpacity]);
   return (
     <div className="view-stack settings-view">
       <header className="view-header">
@@ -111,6 +123,80 @@ export function SettingsView({
           <Switch checked={settings.launchAtLogin} label={t("launchAtLogin")} onChange={(_e, d) => onChange({ launchAtLogin: d.checked })} />
           <Switch checked={settings.preventSleepWhileRunning} label={t("preventSleep")} onChange={(_e, d) => onChange({ preventSleepWhileRunning: d.checked })} />
           <Switch checked={settings.notifyOnReset} label={t("notifyReset")} onChange={(_e, d) => onChange({ notifyOnReset: d.checked })} />
+        </div>
+      </section>
+
+      <section className="settings-section">
+        <div className="settings-section__title">
+          <PictureInPicture20Regular />
+          <div>
+            <h2>{t("desktopWidget")}</h2>
+            <p>{t("desktopWidgetHint")}</p>
+          </div>
+        </div>
+        <div className="settings-list">
+          <Switch
+            checked={settings.widgetEnabled}
+            label={t("widgetEnabled")}
+            onChange={(_e, d) => onChange({ widgetEnabled: d.checked })}
+          />
+          <Switch
+            checked={settings.widgetOnly}
+            disabled={!settings.widgetEnabled}
+            label={t("widgetOnly")}
+            onChange={(_e, d) => onChange({ widgetOnly: d.checked })}
+          />
+          <Switch
+            checked={settings.widgetAlwaysOnTop}
+            disabled={!settings.widgetEnabled}
+            label={t("widgetAlwaysOnTop")}
+            onChange={(_e, d) => onChange({ widgetAlwaysOnTop: d.checked })}
+          />
+          <Switch
+            checked={settings.widgetCompact}
+            disabled={!settings.widgetEnabled}
+            label={t("widgetCompactSetting")}
+            onChange={(_e, d) => onChange({ widgetCompact: d.checked })}
+          />
+          <Field label={t("widgetOpacity")} className="settings-number">
+            <Input
+              type="number"
+              min={35}
+              max={100}
+              step={5}
+              disabled={!settings.widgetEnabled}
+              value={opacityValue}
+              onBlur={() => onChange({ widgetOpacity: Number(opacityValue) / 100 })}
+              onChange={(_event, data) => setOpacityValue(data.value)}
+            />
+          </Field>
+          <Field label={t("widgetProviders")}>
+            <div className="settings-checks">
+              {WIDGET_AGENTS.map((agent) => (
+                <Checkbox
+                  key={agent.id}
+                  checked={settings.widgetProviders.includes(agent.id)}
+                  disabled={!settings.widgetEnabled}
+                  label={agent.name}
+                  onChange={(_e, d) =>
+                    onChange({
+                      widgetProviders: d.checked
+                        ? [...new Set([...settings.widgetProviders, agent.id])]
+                        : settings.widgetProviders.filter((item) => item !== agent.id)
+                    })
+                  }
+                />
+              ))}
+            </div>
+          </Field>
+          <Button
+            appearance="secondary"
+            icon={<PictureInPicture20Regular />}
+            disabled={!settings.widgetEnabled}
+            onClick={onShowWidget}
+          >
+            {t("widgetShowNow")}
+          </Button>
         </div>
       </section>
 
