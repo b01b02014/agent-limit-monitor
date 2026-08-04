@@ -19,10 +19,29 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: npm run dist:win
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # --publish never, and no GH_TOKEN, so electron-builder does not create a
+      # second release of its own. The upload step below is the only publisher.
+      - run: npm run dist:win -- --publish never
+      - name: Checksum the artifacts
+        shell: pwsh
+        run: |
+          Get-ChildItem release/*.exe | Sort-Object Name | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)  $($_.Name)"
+          } | Set-Content release/SHA256SUMS.txt -Encoding ascii
+          Get-Content release/SHA256SUMS.txt
+      - name: Take the newest changelog section as the release body
+        shell: pwsh
+        run: |
+          $lines = Get-Content CHANGELOG.md
+          $starts = @($lines | Select-String -Pattern '^## ' | ForEach-Object LineNumber)
+          if ($starts.Count -eq 0) { throw "CHANGELOG.md has no '## <version>' section." }
+          $from = $starts[0] - 1
+          $to = if ($starts.Count -gt 1) { $starts[1] - 2 } else { $lines.Count - 1 }
+          $lines[$from..$to] | Set-Content release/NOTES.md -Encoding utf8
+          Get-Content release/NOTES.md
       - uses: softprops/action-gh-release@v2
         with:
+          body_path: release/NOTES.md
           files: |
             release/*.exe
+            release/SHA256SUMS.txt

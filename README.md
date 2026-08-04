@@ -62,13 +62,13 @@ Two builds are published on the [releases page](https://github.com/b01b02014/age
 
 | Build | File | Use it when |
 | --- | --- | --- |
-| Installer | `Agent Limit Monitor-Setup-<version>.exe` | You want Start menu and desktop shortcuts and optional launch at sign-in. Run it, pick a folder, and finish. |
-| Portable | `Agent Limit Monitor-Portable-<version>.exe` | You want no installation at all. Copy the file anywhere, including a USB drive, and double click it. |
+| Installer | `Agent-Limit-Monitor-Setup-<version>.exe` | You want Start menu and desktop shortcuts and optional launch at sign-in. Run it, pick a folder, and finish. |
+| Portable | `Agent-Limit-Monitor-Portable-<version>.exe` | You want no installation at all. Copy the file anywhere, including a USB drive, and double click it. |
 
 The builds are not code-signed yet, so Windows SmartScreen shows a warning the first time. Choose More info, then Run anyway. You can verify the download against `SHA256SUMS.txt` from the same release:
 
 ```powershell
-Get-FileHash "Agent Limit Monitor-Setup-0.2.0.exe" -Algorithm SHA256
+Get-FileHash Agent-Limit-Monitor-Setup-0.2.0.exe -Algorithm SHA256
 ```
 
 After the first launch the widget appears in the top right corner and the app keeps running in the system tray. Right click the tray icon to show or hide the widget, open the full window, refresh, or quit.
@@ -165,13 +165,13 @@ Agent Limit Monitor 是一個重視隱私的桌面額度監控器。它平常以
 
 | 版本 | 檔案 | 適合情況 |
 | --- | --- | --- |
-| 安裝檔 | `Agent Limit Monitor-Setup-<版本>.exe` | 想要開始功能表與桌面捷徑，也可以設定登入時啟動。執行後選資料夾，按下一步完成即可。 |
-| 免安裝 | `Agent Limit Monitor-Portable-<版本>.exe` | 完全不想安裝。把檔案複製到任何位置（含 USB 隨身碟），直接雙擊執行。 |
+| 安裝檔 | `Agent-Limit-Monitor-Setup-<版本>.exe` | 想要開始功能表與桌面捷徑，也可以設定登入時啟動。執行後選資料夾，按下一步完成即可。 |
+| 免安裝 | `Agent-Limit-Monitor-Portable-<版本>.exe` | 完全不想安裝。把檔案複製到任何位置（含 USB 隨身碟），直接雙擊執行。 |
 
 目前尚未做程式碼簽章，第一次執行時 Windows SmartScreen 會出現警告，請選「其他資訊」→「仍要執行」。你可以用同一個 release 裡的 `SHA256SUMS.txt` 驗證下載檔案：
 
 ```powershell
-Get-FileHash "Agent Limit Monitor-Setup-0.2.0.exe" -Algorithm SHA256
+Get-FileHash Agent-Limit-Monitor-Setup-0.2.0.exe -Algorithm SHA256
 ```
 
 第一次啟動後，懸浮窗會出現在螢幕右上角，程式則常駐在系統匣。在系統匣圖示上按右鍵，可以顯示／隱藏懸浮窗、開啟完整視窗、重新整理額度或結束程式。

@@ -84,10 +84,10 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "artifactName": "${productName}-Setup-${version}.${ext}"
+      "artifactName": "Agent-Limit-Monitor-Setup-${version}.${ext}"
     },
     "portable": {
-      "artifactName": "${productName}-Portable-${version}.${ext}"
+      "artifactName": "Agent-Limit-Monitor-Portable-${version}.${ext}"
     },
     "mac": {
       "category": "public.app-category.developer-tools",
